@@ -1,0 +1,32 @@
+[package]
+name = "kumadori"
+version = "0.1.0"
+description = "a simple, tokio actor library"
+repository = "https://github.com/mattcl/kumadori"
+edition = "2024"
+license = "MIT"
+authors = [
+    "Matt Chun-Lum <matt@questionable.engineering>"
+]
+readme = "README.md"
+
+[dependencies]
+tokio = { version = "1.43", features = ["macros", "sync", "time"] }
+tokio-util = { version = "0.7" }
+tracing = { version = "0.1", optional = true }
+
+[dev-dependencies]
+anyhow = "1"
+tokio = { version = "1.43", features = ["macros", "sync", "time", "test-util"] }
+
+[features]
+default = ["tracing"]
+tracing = [
+    "dep:tracing"
+]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "warn"
