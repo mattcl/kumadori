@@ -1,6 +1,6 @@
 [package]
 name = "kumadori"
-version = "0.1.0"
+version = "0.1.1"
 description = "a simple, tokio actor library"
 repository = "https://github.com/mattcl/kumadori"
 edition = "2024"
@@ -17,7 +17,7 @@ tracing = { version = "0.1", optional = true }
 
 [dev-dependencies]
 anyhow = "1"
-tokio = { version = "1.43", features = ["macros", "sync", "time", "test-util"] }
+tokio = { version = "1.43", features = ["macros", "sync", "time", "test-util", "rt-multi-thread"] }
 
 [features]
 default = ["tracing"]

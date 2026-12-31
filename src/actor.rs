@@ -13,9 +13,27 @@ pub struct Actor<H: Handler> {
 }
 
 impl<H: Handler> Actor<H> {
+    pub fn new(
+        mailbox: tokio::sync::mpsc::UnboundedReceiver<<H as Handler>::Message>,
+        handler: H,
+        cancellation_token: CancellationToken,
+    ) -> Self {
+        Self {
+            mailbox,
+            handler,
+            cancellation_token,
+        }
+    }
+}
+
+impl<H: Handler> Actor<H> {
+    pub fn identifier(&self) -> std::borrow::Cow<'static, str> {
+        self.handler.identifier()
+    }
+
     #[cfg_attr(feature = "tracing", tracing::instrument(skip(self), fields(id)))]
     pub async fn act(&mut self) {
-        tracing::Span::current().record("id", self.handler.identifier().as_ref());
+        tracing::Span::current().record("id", self.identifier().as_ref());
 
         #[cfg(feature = "tracing")]
         tracing::debug!("handling mailbox messages");
@@ -86,10 +104,14 @@ impl<H: Handler> Actor<H> {
 }
 
 /// A simple wrapper around the sender side of the channel.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Address<M>(tokio::sync::mpsc::UnboundedSender<M>);
 
 impl<M> Address<M> {
+    pub fn new(sender: tokio::sync::mpsc::UnboundedSender<M>) -> Self {
+        Self(sender)
+    }
+
     /// Consume `self` and return the underlying sender.
     pub fn take_sender(self) -> tokio::sync::mpsc::UnboundedSender<M> {
         self.0
@@ -104,6 +126,18 @@ impl<M> Deref for Address<M> {
     }
 }
 
+impl<M> Clone for Address<M> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl<M> From<tokio::sync::mpsc::UnboundedSender<M>> for Address<M> {
+    fn from(value: tokio::sync::mpsc::UnboundedSender<M>) -> Self {
+        Address(value)
+    }
+}
+
 /// Create an [`Actor`] with the given [`Handler`] and [`CancellationToken`].
 ///
 /// Returns the created [`Actor`] and the [`Address`] of the actor's mailbox.
@@ -112,14 +146,7 @@ pub fn create_actor<H: Handler>(
     cancellation_token: CancellationToken,
 ) -> (Actor<H>, Address<<H as Handler>::Message>) {
     let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
-    (
-        Actor {
-            mailbox: rx,
-            handler,
-            cancellation_token,
-        },
-        Address(tx),
-    )
+    (Actor::new(rx, handler, cancellation_token), Address(tx))
 }
 
 /// Create an [`Actor`] and [`CancellationToken`] for the given [`Handler`].
